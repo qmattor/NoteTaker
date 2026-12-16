@@ -67,22 +67,36 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- Left: forest -->
-        <DockPanel Grid.Column="0">
-            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6">
-                <Button Content="+ Goal" Command="{Binding AddGoalCommand}" Padding="8,2" Margin="0,0,6,0"/>
-                <Button Content="+ Task" Command="{Binding AddTaskCommand}" Padding="8,2" Margin="0,0,6,0"/>
-                <Button Content="Delete" Command="{Binding DeleteCommand}" Padding="8,2"/>
-            </StackPanel>
-            <TreeView ItemsSource="{Binding Roots}" BorderThickness="0,1,0,0">
-                <TreeView.ItemContainerStyle>
-                    <Style TargetType="TreeViewItem">
-                        <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
-                        <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
-                    </Style>
-                </TreeView.ItemContainerStyle>
-            </TreeView>
-        </DockPanel>
+        <!-- Left: forest. Right-click for the menu. -->
+        <TreeView Grid.Column="0" ItemsSource="{Binding Roots}" BorderThickness="0,0,0,0"
+                  Tag="{Binding}" PreviewMouseRightButtonDown="Tree_PreviewMouseRightButtonDown">
+            <TreeView.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="New goal"
+                              Command="{Binding PlacementTarget.Tag.AddGoalCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                </ContextMenu>
+            </TreeView.ContextMenu>
+            <TreeView.Resources>
+                <Style TargetType="TreeViewItem">
+                    <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+                    <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
+                    <Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TreeView}}"/>
+                    <Setter Property="ContextMenu">
+                        <Setter.Value>
+                            <ContextMenu>
+                                <MenuItem Header="New task"
+                                          Command="{Binding PlacementTarget.Tag.AddTaskCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                <MenuItem Header="New goal"
+                                          Command="{Binding PlacementTarget.Tag.AddGoalCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                <Separator/>
+                                <MenuItem Header="Delete"
+                                          Command="{Binding PlacementTarget.Tag.DeleteCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                            </ContextMenu>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </TreeView.Resources>
+        </TreeView>
 
         <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch"/>
 

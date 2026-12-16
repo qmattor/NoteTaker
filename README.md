@@ -68,7 +68,7 @@ The deliverables are an MCP server, a skill, and a global-instructions snippet.
 - **Language/stack:** C# / .NET. Azure is the target cloud (chosen for familiarity, not technical necessity).
 - **Client:** WPF first. A web client (likely Blazor, reusing Core) comes later. Keep the WPF app thin so logic can be shared.
 - **Storage:** relational. SQLite locally, Azure SQL or Postgres in the cloud. The previous version used XML files with data held in memory; the new version does **not** use XML files for storage.
-- **Working model:** the client holds a live in-memory working copy and syncs changes to the API in the background.
+- **Data flow:** the client loads an outline at boot, fetches each note page when opened, and saves edits as small targeted changes. See [Data flow](#data-flow-notes-as-pages).
 
 ### Data model principles
 - Every record has a **UUID** primary key (so offline-created items never collide).
@@ -87,17 +87,31 @@ The deliverables are an MCP server, a skill, and a global-instructions snippet.
 | 0 | Foundations | Repo on personal GitHub; solution layout; paper data model |
 | 1 | Local-first WPF app | Forest, text/checkbox blocks, templates on SQLite. No daily notes yet |
 | 2 | First cloud deploy | ASP.NET Core API on Azure App Service or Container Apps; managed DB; single API key auth; billing alert first; CI/CD via GitHub Actions or Azure DevOps |
-| 3 | Sync | In-memory working copy syncing to the API; last-write-wins via `updated_at` to start |
+| 3 | Targeted edits and refresh | Note pages fetched on open; edits sent as small operations; outline refresh; last-write-wins via `updated_at` to start |
 | 4 | MCP server | Remote MCP over the API with permission scopes; requires real auth (OAuth, e.g. Entra External ID) |
 | 5 | Calendar, kanban, backlink UI, web client | ICS polling, board view, Blazor client |
 
 Daily notes are scheduled after the core is working and the design is revisited with the owner.
+
+## Data flow: notes as pages
+
+The server is the source of truth, and the client treats a note like a page it opens.
+
+1. **Boot:** the client fetches the **outline**: every goal and task with just enough to draw the tree (id, parent id, kind, title, status, due date, `updated_at`, whether it has a note). No note bodies and no summaries.
+2. **Open:** clicking a goal or task requests that **page** from the server: its summary and its note (the block list). The client never holds every body at once, and each open shows current data.
+3. **Edit:** changes are sent as **targeted edits**, never as a whole-note upload. Examples: set a task's title, set a block's text, insert a block after block X, remove a block, reorder blocks, set done or due date. Block ids (already in the model) make these addressable.
+4. **Send timing:** text edits are debounced (sent shortly after typing pauses), not sent per keystroke.
+
+In Phase 1 there is no network, but the same shape applies. `NoteService` should expose `GetOutline()`, `GetPage(id)` and edit operations. The Phase 2 API then exposes those same calls over HTTP, and the MCP server uses them too. Today's `Save(record)` (whole-record write) is a stand-in that will be replaced by targeted edit operations.
+
+Why this shape: block-level edits conflict far less than whole-note writes, a model editing through MCP and the GUI can touch different blocks of one note without clobbering each other, and fetching on open gives a fresh page for free.
 
 ## Design decisions (settled)
 
 - Strict one-parent tree; cross-relevance is expressed through backlinks.
 - Backlinks use IDs and a links table.
 - Relational storage with JSON block bodies, not XML files.
+- Outline at boot, note pages fetched on open, edits saved as targeted operations (see Data flow).
 - API key auth for single-user first; real auth arrives with the MCP phase.
 - MCP safety is enforced server-side.
 
@@ -109,6 +123,10 @@ Daily notes are scheduled after the core is working and the design is revisited 
 - Whether templates can pull in live data (e.g. "open tasks for goal X") or are static outlines.
 - Which calendar providers to support beyond ICS.
 - Conflict handling for sync beyond last-write-wins.
+- How the outline stays fresh while the app is open (poll, `updated_since` query, or push), since the MCP server can add tasks behind the GUI's back.
+- Whether the summary ships with the outline or with the page (currently: with the page).
+- Offline behavior: fetch-on-open means notes not yet opened are unavailable offline unless cached.
+- Exact edit-operation set and how block insert position is expressed (after block id vs index).
 
 ## Working with the owner
 

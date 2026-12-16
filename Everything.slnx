@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Core/NoteTaker.Core.csproj" />
+  <Project Path="Gui/NoteTakerGui.csproj" />
+</Solution>

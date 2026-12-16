@@ -6,12 +6,16 @@ namespace NoteTakerGui.ViewModels;
 
 public class NoteViewModel : ViewModelBase
 {
-    public NoteViewModel(Note model)
+    private readonly NoteService _service;
+
+    public NoteViewModel(Note model, NoteService service)
     {
         Model = model;
-        foreach (var b in model.Blocks)
+        _service = service;
+
+        foreach (Block b in model.Blocks)
         {
-            var vm = Wrap(b);
+            BlockViewModel? vm = Wrap(b);
             if (vm != null) Blocks.Add(vm);
         }
 
@@ -22,7 +26,7 @@ public class NoteViewModel : ViewModelBase
             if (p is not BlockViewModel vm) return;
             Model.Blocks.Remove(vm.Model);
             Blocks.Remove(vm);
-            Touch();
+            Save();
         });
     }
 
@@ -36,22 +40,22 @@ public class NoteViewModel : ViewModelBase
     public string Title
     {
         get => Model.Title;
-        set { if (Model.Title != value) { Model.Title = value; OnPropertyChanged(); Touch(); } }
+        set { if (Model.Title != value) { Model.Title = value; OnPropertyChanged(); Save(); } }
     }
 
     private void AddBlock(Block block)
     {
         Model.Blocks.Add(block);
         Blocks.Add(Wrap(block)!);
-        Touch();
+        Save();
     }
 
     private BlockViewModel? Wrap(Block block) => block switch
     {
-        TextBlock t => new TextBlockViewModel(t, Touch),
-        CheckboxBlock c => new CheckboxBlockViewModel(c, Touch),
+        TextBlock t => new TextBlockViewModel(t, Save),
+        CheckboxBlock c => new CheckboxBlockViewModel(c, Save),
         _ => null, // e.g. ItemLinkBlock: no UI yet
     };
 
-    private void Touch() => Model.UpdatedAt = DateTime.UtcNow;
+    private void Save() => _service.Save(Model);
 }

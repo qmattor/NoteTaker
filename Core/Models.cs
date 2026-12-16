@@ -16,6 +16,8 @@ public abstract class Record
     public Guid UserId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    public void Touch() => UpdatedAt = DateTime.UtcNow;
 }
 
 public enum ItemStatus

@@ -59,14 +59,15 @@ The deliverables are an MCP server, a skill, and a global-instructions snippet.
 ## Architecture
 
 ```
-/Core    Plain .NET class library: domain model and shared logic
-/Api     ASP.NET Core minimal API (added in Phase 2)
-/Wpf     WPF desktop client (thin; binds to Core models)
+/Shared  Data structures the service sends and clients read (no logic)
+/Core    Client library: talks to the API and returns objects (used by the GUI and MCP server)
+/Service ASP.NET Core minimal API, domain model, rules and storage
+/Gui     WPF desktop client (thin; reaches the API through Core)
 /Mcp     Remote MCP server wrapping the API (added in Phase 4)
 ```
 
 - **Language/stack:** C# / .NET. Azure is the target cloud (chosen for familiarity, not technical necessity).
-- **Client:** WPF first. A web client (likely Blazor, reusing Core) comes later. Keep the WPF app thin so logic can be shared.
+- **Client:** WPF first. A web client (likely Blazor, reusing Core) comes later. Keep the WPF app thin; rules belong in the service.
 - **Storage:** relational. SQLite locally, Azure SQL or Postgres in the cloud. The previous version used XML files with data held in memory; the new version does **not** use XML files for storage.
 - **Data flow:** the client loads an outline at boot, fetches each note page when opened, and saves edits as small targeted changes. See [Data flow](#data-flow-notes-as-pages).
 

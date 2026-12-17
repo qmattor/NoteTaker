@@ -1,51 +1,33 @@
-using NoteTaker.Core;
+using NoteTaker.Shared;
 
 namespace NoteTakerGui.ViewModels;
 
-/// <summary>Wraps a Core block. New block types: add a subclass here and a DataTemplate in MainWindow.xaml.</summary>
+/// <summary>Read-only wrapper over a served block. New block types: add a subclass here and a DataTemplate in MainWindow.xaml.</summary>
 public abstract class BlockViewModel : ViewModelBase
 {
-    private readonly Action _changed;
-
-    protected BlockViewModel(Block model, Action changed)
+    protected BlockViewModel(Block model)
     {
         Model = model;
-        _changed = changed;
     }
 
     public Block Model { get; }
-
-    protected void Changed() => _changed();
 }
 
 public class TextBlockViewModel : BlockViewModel
 {
-    private readonly TextBlock _m;
+    public TextBlockViewModel(TextBlock model) : base(model) => Text = model.Text;
 
-    public TextBlockViewModel(TextBlock model, Action changed) : base(model, changed) => _m = model;
-
-    public string Text
-    {
-        get => _m.Text;
-        set { if (_m.Text != value) { _m.Text = value; OnPropertyChanged(); Changed(); } }
-    }
+    public string Text { get; }
 }
 
 public class CheckboxBlockViewModel : BlockViewModel
 {
-    private readonly CheckboxBlock _m;
-
-    public CheckboxBlockViewModel(CheckboxBlock model, Action changed) : base(model, changed) => _m = model;
-
-    public string Text
+    public CheckboxBlockViewModel(CheckboxBlock model) : base(model)
     {
-        get => _m.Text;
-        set { if (_m.Text != value) { _m.Text = value; OnPropertyChanged(); Changed(); } }
+        Text = model.Text;
+        IsChecked = model.IsChecked;
     }
 
-    public bool IsChecked
-    {
-        get => _m.IsChecked;
-        set { if (_m.IsChecked != value) { _m.IsChecked = value; OnPropertyChanged(); Changed(); } }
-    }
+    public string Text { get; }
+    public bool IsChecked { get; }
 }

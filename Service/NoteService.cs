@@ -1,8 +1,10 @@
-namespace NoteTaker.Core;
+using NoteTaker.Shared;
+
+namespace NoteTaker.Service;
 
 /// <summary>
-/// The rules for working with goals, tasks, notes and links. The GUI, the API and the MCP
-/// server all go through this class so they cannot disagree. (MCP permission scopes will
+/// The rules for working with goals, tasks, notes and links. Every client (GUI, MCP server)
+/// reaches this class through the API, so they cannot disagree. (MCP permission scopes will
 /// wrap this on the server side.)
 /// </summary>
 public class NoteService
@@ -27,11 +29,33 @@ public class NoteService
     public Note? GetNoteFor(Guid nodeId)
     {
         foreach (Link link in _store.GetLinksTo(nodeId))
-        {
-            Note? note = _store.GetNote(link.SourceId);
+        {            Note? note = _store.GetNote(link.SourceId);
             if (note != null) return note;
         }
         return null;
+    }
+
+    /// <summary>Every goal and task, depth-first, with just enough to draw the tree.</summary>
+    public List<OutlineItem> GetOutline()
+    {
+        List<OutlineItem> outline = new();
+        foreach (Goal goal in _store.GetGoals()) AddOutline(goal, null, "goal", outline);
+        return outline;
+    }
+
+    private void AddOutline(Node node, Guid? parentId, string kind, List<OutlineItem> into)
+    {
+        into.Add(new OutlineItem(node.Id, parentId, kind, node.Title, node.Status, node.DueDate,
+            node.UpdatedAt, GetNoteFor(node.Id) != null));
+        foreach (TaskItem child in _store.GetChildTasks(node.Id)) AddOutline(child, node.Id, "task", into);
+    }
+
+    /// <summary>The page for a goal or task, or null if the id is unknown.</summary>
+    public Page? GetPage(Guid nodeId)
+    {
+        Node? node = _store.GetNode(nodeId);
+        if (node is null) return null;
+        return new Page(node.Id, node.Title, node.Summary, GetNoteFor(node.Id));
     }
 
     // ----- writing -----

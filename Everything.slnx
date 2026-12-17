@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="Core/NoteTaker.Core.csproj" />
   <Project Path="Gui/NoteTakerGui.csproj" />
+  <Project Path="Service/NoteTaker.Service.csproj" />
+  <Project Path="Shared/NoteTaker.Shared.csproj" />
 </Solution>

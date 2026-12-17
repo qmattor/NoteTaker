@@ -1,4 +1,6 @@
-namespace NoteTaker.Core;
+using NoteTaker.Shared;
+
+namespace NoteTaker.Service;
 
 /// <summary>
 /// Where records live. NoteService holds the rules; a store only reads and writes.

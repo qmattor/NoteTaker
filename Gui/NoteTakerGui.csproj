@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Core\NoteTaker.Core.csproj" />
+    <ProjectReference Include="..\Shared\NoteTaker.Shared.csproj" />
   </ItemGroup>
 
 </Project>

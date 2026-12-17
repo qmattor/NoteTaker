@@ -1,4 +1,6 @@
-namespace NoteTaker.Core;
+using NoteTaker.Shared;
+
+namespace NoteTaker.Service;
 
 public class InMemoryNoteStore : INoteStore
 {
